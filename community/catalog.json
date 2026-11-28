@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-02T09:57:35.203Z",
+  "generatedAt": "2026-11-28T21:58:49.354Z",
   "entries": [
     {
       "id": "catppuccin-accent",
@@ -1084,6 +1084,24 @@
           "name": "midnight.css",
           "bytes": 1404,
           "sha256": "a82bf7342d21a88a1e1202806f4c439a3e3592b56647208fd686afaae369e0d0"
+        }
+      ]
+    },
+    {
+      "id": "starry-catgirl.css",
+      "kind": "theme",
+      "name": "Starry Catgirl · 紫曜星猫",
+      "description": "Purple starry catgirl theme for Antigravity 2.0 & BetterGravity 3.0 with dual-state wallpapers, frosted glass response cards, and smart table wrapping.",
+      "version": "3.5.0",
+      "author": "zheny7828-hub",
+      "source": "https://github.com/zheny7828-hub/starry-cat-theme-public",
+      "path": "community/themes/starry-catgirl.css",
+      "bytes": 1188518,
+      "files": [
+        {
+          "name": "starry-catgirl.css",
+          "bytes": 1188518,
+          "sha256": "33c855d7c3f7ddbe33c7a44d2155f059f02a774d5f7c0250c320f38a1ed9f84e"
         }
       ]
     }
