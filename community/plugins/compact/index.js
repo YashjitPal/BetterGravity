@@ -15,6 +15,12 @@ let userSelectedCompact = false;
 let autoSelectedCompact = false;
 
 const EMPTY_INDICATOR_SELECTOR = 'div.text-xs.py-1.px-2';
+const MENU_OBSERVER_OPTIONS = {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ["style", "class", "hidden", "aria-label", "aria-selected"]
+};
 
 function restoreEmptyIndicators(menu) {
   const hidden = menu?.querySelectorAll('[data-compact-hidden="true"]');
@@ -23,6 +29,13 @@ function restoreEmptyIndicators(menu) {
     el.style.removeProperty("display");
     el.removeAttribute("data-compact-hidden");
   }
+}
+
+function isSearchingVisible(menu) {
+  const searching = menu?.querySelector('[aria-label="Searching"]');
+  if (!searching || searching.hidden) return false;
+  const style = window.getComputedStyle(searching);
+  return style.display !== "none" && style.visibility !== "hidden";
 }
 
 function getPromptBox() {
@@ -69,6 +82,7 @@ function executeCompaction() {
   const menu = document.querySelector("[data-mention-menu]");
   if (menu) {
     try {
+      menu.setAttribute("data-compact-menu-hidden", "true");
       menu.style.display = "none";
     } catch {}
   }
@@ -188,6 +202,20 @@ function setCompactSelected(menu, isSelected) {
 }
 
 /* ── Input Event Tracking ────────────────────────────────────────────────── */
+function syncSlashState(current, insertedData) {
+  if (current === "") {
+    hadPriorText = false;
+    wasEmptyBeforeSlash = Boolean(insertedData && insertedData.startsWith("/"));
+  } else if (current.startsWith("/")) {
+    if (!hadPriorText) {
+      wasEmptyBeforeSlash = true;
+    }
+  } else {
+    hadPriorText = true;
+    wasEmptyBeforeSlash = false;
+  }
+}
+
 function onBeforeInput(e) {
   const box = getPromptBox();
   if (!box || !(e.target instanceof Node) || !box.contains(e.target)) return;
@@ -195,14 +223,12 @@ function onBeforeInput(e) {
   const current = getBoxText();
   if (current === "") {
     hadPriorText = false;
-    if (e.data === "/") {
+    if (e.data && e.data.startsWith("/")) {
       wasEmptyBeforeSlash = true;
     }
-  } else {
-    if (!current.startsWith("/")) {
-      hadPriorText = true;
-      wasEmptyBeforeSlash = false;
-    }
+  } else if (!current.startsWith("/")) {
+    hadPriorText = true;
+    wasEmptyBeforeSlash = false;
   }
 }
 
@@ -211,16 +237,12 @@ function onInput(e) {
   if (!box || !(e.target instanceof Node) || !box.contains(e.target)) return;
 
   const current = getBoxText();
-  if (current === "") {
-    hadPriorText = false;
-    wasEmptyBeforeSlash = false;
-  } else if (current === "/") {
-    if (!hadPriorText) {
-      wasEmptyBeforeSlash = true;
-    }
-  } else if (!current.startsWith("/")) {
-    hadPriorText = true;
-    wasEmptyBeforeSlash = false;
+  syncSlashState(current, e.data);
+
+  const menu = document.querySelector("[data-mention-menu]");
+  if (menu) {
+    syncMenuObserver(menu);
+    updateMentionMenu(menu);
   }
 }
 
@@ -234,10 +256,17 @@ function onKeyDown(e) {
       if (e.key === "/") {
         wasEmptyBeforeSlash = true;
       }
+    } else if (current.startsWith("/") && !hadPriorText) {
+      wasEmptyBeforeSlash = true;
     }
 
     const menu = document.querySelector("[data-mention-menu]");
     if (menu) {
+      // Sync before reading selection so fast first-try Enter/Tab never races
+      // the MutationObserver microtask.
+      syncMenuObserver(menu);
+      updateMentionMenu(menu);
+
       const compactOpt = menu.querySelector('[data-compact-option="true"]');
       const isCompactVisible =
         compactOpt && compactOpt.style.display !== "none";
@@ -329,6 +358,10 @@ function updateMentionMenu(menu) {
   if (!menu) return;
 
   const current = getBoxText();
+  if (menu.hasAttribute("data-compact-menu-hidden") && current !== "") {
+    menu.style.removeProperty("display");
+    menu.removeAttribute("data-compact-menu-hidden");
+  }
   const showCompact = shouldShowCompact(current);
   const options = menu.querySelectorAll('[role="option"]');
 
@@ -410,7 +443,7 @@ function updateMentionMenu(menu) {
         !o.hasAttribute("data-compact-option") &&
         window.getComputedStyle(o).display !== "none"
     );
-    const isSearching = Boolean(menu.querySelector('[aria-label="Searching"]'));
+    const isSearching = isSearchingVisible(menu);
     if (visibleNormal.length === 0 && query !== "" && !isSearching) {
       autoSelectedCompact = true;
       setCompactSelected(menu, true);
@@ -440,21 +473,33 @@ function updateMentionMenu(menu) {
       setCompactSelected(menu, false);
     }
   }
+
+  // Drain mutations caused by our own attribute/style updates above so
+  // attribute observation does not recurse unnecessarily.
+  if (observedMenu === menu) menuMo?.takeRecords();
 }
 
 let menuMo = null;
-const stopMenuObserver = plugin.dom.observe("[data-mention-menu]", (menu) => {
+let observedMenu = null;
+
+function syncMenuObserver(menu) {
+  if (!menu || observedMenu === menu) return;
   if (menuMo) {
     try {
       menuMo.disconnect();
     } catch {}
     menuMo = null;
   }
-  updateMentionMenu(menu);
+  observedMenu = menu;
   menuMo = new MutationObserver(() => {
     updateMentionMenu(menu);
   });
-  menuMo.observe(menu, { childList: true, subtree: true });
+  menuMo.observe(menu, MENU_OBSERVER_OPTIONS);
+}
+
+const stopMenuObserver = plugin.dom.observe("[data-mention-menu]", (menu) => {
+  syncMenuObserver(menu);
+  updateMentionMenu(menu);
 });
 
 /* ── Compaction Banner Sync ──────────────────────────────────────────────── */
@@ -521,8 +566,15 @@ const cleanup = () => {
   try {
     stopConvoObserver?.();
   } catch {}
+  observedMenu = null;
   const menu = document.querySelector("[data-mention-menu]");
-  if (menu) restoreEmptyIndicators(menu);
+  if (menu) {
+    restoreEmptyIndicators(menu);
+    if (menu.hasAttribute("data-compact-menu-hidden")) {
+      menu.style.removeProperty("display");
+      menu.removeAttribute("data-compact-menu-hidden");
+    }
+  }
   userSelectedCompact = false;
   autoSelectedCompact = false;
   const compactOpt = document.querySelector('[data-compact-option="true"]');

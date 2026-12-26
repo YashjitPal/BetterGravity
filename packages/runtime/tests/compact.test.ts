@@ -166,4 +166,36 @@ describe("compact plugin mention-menu handling", () => {
     expect(plainEnter.defaultPrevented).toBe(true);
     expect(toast).toHaveBeenCalledTimes(1);
   });
+
+  it("works on the first try for fast /co input, hidden Searching, and reused menus", async () => {
+    const box = mountComposer("");
+    const { toast } = startCompact();
+
+    const menu = document.createElement("div");
+    menu.setAttribute("data-mention-menu", "");
+    const list = document.createElement("div");
+    list.className = "max-h-64";
+    const searching = document.createElement("div");
+    searching.setAttribute("aria-label", "Searching");
+    searching.style.display = "none";
+    list.append(searching);
+    menu.append(list);
+    document.body.append(menu);
+
+    // Jump straight to "/co" (no intermediate "/" event) and press Tab at once.
+    box.textContent = "/co";
+    box.dispatchEvent(new InputEvent("input", { data: "/co", bubbles: true }));
+    const firstTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    box.dispatchEvent(firstTab);
+    expect(firstTab.defaultPrevented).toBe(true);
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(menu.style.display).toBe("none");
+
+    // Reusing the same [data-mention-menu] node clears the temporary hide.
+    box.textContent = "/c";
+    box.dispatchEvent(new InputEvent("input", { data: "/c", bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(menu.style.display).toBe("");
+    expect(menu.hasAttribute("data-compact-menu-hidden")).toBe(false);
+  });
 });
