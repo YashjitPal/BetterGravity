@@ -44,12 +44,12 @@
       "author": "Yashjit Pal",
       "source": "https://github.com/YashjitPal/BetterGravity",
       "path": "community/plugins/compact",
-      "bytes": 19384,
+      "bytes": 21275,
       "files": [
         {
           "name": "index.js",
-          "bytes": 15939,
-          "sha256": "5294fb5dce30b3b3b9641ae9428f6f9f6e913e7cda1ef835241bc76d1f26a050"
+          "bytes": 17830,
+          "sha256": "fbd4d283df5ca60db9f9309e5aaf43a11138d5b32fce4eab541affa9690a2e3d"
         },
         {
           "name": "plugin.json",
