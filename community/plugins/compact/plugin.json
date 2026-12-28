@@ -1,7 +1,7 @@
 {
   "name": "Compact",
   "description": "Trigger conversation compaction natively in Antigravity with a dedicated /compact slash command.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Yashjit Pal",
   "main": "index.js",
   "styles": ["styles/compact.css"],
