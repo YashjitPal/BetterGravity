@@ -40,7 +40,7 @@
       "kind": "plugin",
       "name": "Compact",
       "description": "Trigger conversation compaction natively in Antigravity with a dedicated /compact slash command.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Yashjit Pal",
       "source": "https://github.com/YashjitPal/BetterGravity",
       "path": "community/plugins/compact",
@@ -54,7 +54,7 @@
         {
           "name": "plugin.json",
           "bytes": 307,
-          "sha256": "99c7a3faad645d829997fd98fe8f173fbf82b561e5cad654defba6a97ed4ea99"
+          "sha256": "1d1d9d3adf88f1da7a2e9cdebea5f8880c38042c695e25da8e1c868b1c58c15a"
         },
         {
           "name": "README.md",
